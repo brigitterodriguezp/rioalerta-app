@@ -5,3 +5,5 @@ dist/
 *.log
 .env
 .dev.vars
+.vercel
+.env*

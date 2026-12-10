@@ -2,7 +2,7 @@
 
 App móvil (PWA) de alerta temprana de inundaciones con IA y reportes ciudadanos para Santo Domingo de los Tsáchilas. EcoHack ESPE 2026, línea Prevención y Gestión de Riesgos Naturales.
 
-Hecha con **React 19 + Vite** (framework) y publicada gratis en GitHub Pages. Costo: $0. Ninguna cuenta pide tarjeta de crédito.
+Hecha con **React 19 + Vite** (framework) y publicada gratis en Vercel. Costo: $0. Ninguna cuenta pide tarjeta de crédito.
 
 ## 1. Qué instalar (cada integrante, una sola vez)
 
@@ -27,7 +27,7 @@ npm run dev      # abre la app en http://localhost:5173
 - Cada vez que guardan un archivo, la página se actualiza sola.
 - La terminal también muestra una dirección `Network: http://192.168.x.x:5173`: ábranla en el celular (mismo wifi) para probar.
 - Para parar: `Ctrl + C` en la terminal.
-- `npm run build` arma la versión final en `dist/`. Si da error, GitHub Pages tampoco va a funcionar: arréglenlo antes de subir.
+- `npm run build` arma la versión final en `dist/`. Si da error, Vercel tampoco va a funcionar: arréglenlo antes de subir.
 
 **Nunca suban la carpeta `node_modules` ni `dist`** (ya están en `.gitignore`).
 
@@ -60,12 +60,12 @@ Al subir, GitHub Actions une su rama a `main` (sin squash), comprueba que compil
 - ❌ **Conflicto**: corran `npm run sync`, abran en VS Code el archivo marcado, elijan la versión correcta (o *Accept Both*) y corran `npm run sync -- "resolver conflicto"`.
 - ❌ **No compila**: corran `npm run build`, lean el error rojo, arréglenlo y vuelvan a hacer sync.
 
-## 4. Publicar en GitHub Pages (Brigitte, una sola vez)
+## 4. Publicar en Vercel (Brigitte, una sola vez)
 
-1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+1. El proyecto `rioalerta-app` de Vercel está conectado a este repositorio y publica solo la rama `main`.
 2. **Settings → Actions → General → Workflow permissions → Read and write permissions**.
 3. No creen reglas en Branches/Rules que exijan Pull Request en `main`: bloquean al robot que une las ramas.
-4. La app queda en `https://brigitterodriguezp.github.io/rioalerta-app/` y se vuelve a publicar sola en cada sync (1–2 min).
+4. La app queda en `https://rioalerta-app.vercel.app` y se vuelve a publicar sola en cada sync (1–2 min).
 
 ## Arquitectura
 
@@ -77,7 +77,7 @@ Al subir, GitHub Actions une su rama a `main` (sin squash), comprueba que compil
    - Calcula la probabilidad de desborde en 6 h con una regresión logística explicable.
 3. **Frontend React**: `App.jsx` guarda el estado con hooks (`useRiesgo`, `useReportes`, `useBitacora`, `useAgentes`) y lo pasa a las 4 pestañas como componentes.
 4. **Agentes**: Vigía (lee datos), Hidrólogo (pronostica), Comunicador (redacta con Gemini o plantilla), Coordinador (propone acciones).
-5. **Nube**: GitHub Pages sirve la app; Firestore guarda los reportes y las fotos comprimidas; un Cloudflare Worker con cron cada hora revisa los ríos y publica en el canal de Telegram.
+5. **Nube**: Vercel sirve la app; Firestore guarda los reportes y las fotos comprimidas; un Cloudflare Worker con cron cada hora revisa los ríos y publica en el canal de Telegram.
 6. **PWA**: `public/manifest.webmanifest` y `public/sw.js` la hacen instalable y le permiten abrir sin conexión.
 
 La app funciona sin configurar nada: los datos de lluvia en vivo y el simulacro andan desde el primer momento, y los reportes se guardan solo en el celular hasta que conecten Firebase.
@@ -90,7 +90,7 @@ La app funciona sin configurar nada: los datos de lluvia en vivo y el simulacro 
 3. En Build → Firestore Database, creen la base en modo producción.
 4. En la pestaña **Reglas**, peguen el contenido de `firestore.rules` y publiquen.
 5. En Configuración del proyecto → Tus apps → `</>` (Web), copien `apiKey`, `authDomain`, `projectId` y `appId` en `src/config.js`.
-6. En Authentication → Settings → Authorized domains, agreguen `SU-USUARIO.github.io`.
+6. En Authentication → Settings → Authorized domains, agreguen `rioalerta-app.vercel.app`.
 
 **No activen Storage**: exige el plan Blaze con tarjeta. Las fotos se comprimen en el celular (menos de 300 KB) y se guardan en Firestore, que admite documentos de hasta 1 MiB. La miniatura va en `reportes` y la foto completa en `fotos`.
 
@@ -120,7 +120,7 @@ npx wrangler secret put DEMO_PIN         # un número que solo sepa el equipo
 npx wrangler deploy
 ```
 
-1. En `wrangler.toml`, pongan `ALLOWED_ORIGIN = "https://SU-USUARIO.github.io"`.
+1. En `wrangler.toml`, pongan `ALLOWED_ORIGIN = "https://rioalerta-app.vercel.app"`.
 2. Copien la URL que da `deploy`, por ejemplo `https://rioalerta.SU-USUARIO.workers.dev`, en `workerUrl` dentro de `src/config.js`.
 3. Para probar, abran `https://.../salud` en el navegador. Debe responder `{"ok":true,"telegram":true,"gemini":true}`.
 
