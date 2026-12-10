@@ -2,9 +2,9 @@
 #   1. Une cada rama a main (sin squash: avanza directo si se puede, si no, merge normal).
 #   2. Comprueba que compile. Si choca o no compila, esa rama no entra y aparece una ❌ con el motivo.
 #   3. Pasa main a las 4 ramas, para que todos tengan lo último.
-#   4. Publica la app en GitHub Pages.
+#   4. Vercel ve el cambio en main y publica la app solo.
 # Los push que hace este robot no vuelven a disparar el workflow (así no hay bucles).
-name: Publicar en GitHub Pages
+name: Integrar ramas
 
 on:
   push:
@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: integrar
@@ -23,8 +21,6 @@ concurrency:
 jobs:
   integrar:
     runs-on: ubuntu-latest
-    outputs:
-      publicar: ${{ steps.unir.outputs.publicar }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -63,12 +59,7 @@ jobs:
           for n in lady brigitte andy axel; do
             git push origin "main:refs/heads/$n" || echo "::warning title=Rama $n sin actualizar::$n tiene cambios que todavía no entran a main. Se actualiza cuando $n corra npm run sync."
           done
-          echo "publicar=true" >> "$GITHUB_OUTPUT"
           echo "errores=$errores" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
 
       - name: Resultado
         if: steps.unir.outputs.errores == '1'
@@ -76,13 +67,3 @@ jobs:
           echo "Alguna rama no pudo entrar a main. Lean los errores de arriba (Conflicto / No compila)."
           exit 1
 
-  deploy:
-    needs: integrar
-    if: ${{ !cancelled() && needs.integrar.outputs.publicar == 'true' }}
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
