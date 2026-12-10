@@ -102,7 +102,7 @@ Responde solo JSON: {"valido": true/false, "severidad": 1-5, "resumen": "una fra
       }
 
       if (url.pathname === '/revisar' && req.method === 'POST') {
-        if (String(url.searchParams.get('pin')) !== String(env.DEMO_PIN)) return json({ error: 'PIN' }, 403, env);
+        if (!env.DEMO_PIN || url.searchParams.get('pin') !== String(env.DEMO_PIN)) return json({ error: 'PIN' }, 403, env);
         return json(await revisar(env), 200, env);
       }
       return json({ error: 'ruta' }, 404, env);
