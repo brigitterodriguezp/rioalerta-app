@@ -1,14 +1,48 @@
 // RíoAlerta SD · modelo hidrológico y de riesgo (compartido por la PWA y el Worker)
 // Lluvia horaria -> escorrentía (Número de Curva SCS ajustado por humedad antecedente)
 // -> hidrograma unitario triangular -> caudal -> nivel (curva de descarga) -> probabilidad (regresión logística)
-// IMPORTANTE: coordenadas, umbrales y población son APROXIMADOS. Calibrar con GAD / SNGR / INAMHI.
+// IMPORTANTE: solo el río Damas tiene umbrales basados en niveles reales reportados. En los demás ríos
+// los umbrales son estimados (no hay API pública del INAMHI) y se ajustaron para que el simulacro
+// "Tormenta extrema" escale amarilla -> naranja -> roja antes del desborde. Fuentes al lado de cada zona.
+// th = [amarilla, naranja, roja] en metros; pop = habitantes del sector (INEC, Censo 2022, cuando existe el dato).
 
 export const ZONES = [
-  { id: 'pove', name: 'Río Pove', sector: 'Centro: Pío XII, Mercado 29 de Septiembre', pop: 18500, lag: 2, area: 1.0, base: 0.5, c: 0.42, th: [1.8, 2.4, 3.0], lat: -0.252, lon: -79.172, vul: 0.9, safe: 'Zona alta más cercana (por definir con el GAD)' },
-  { id: 'code', name: 'Río Code', sector: 'Sectores urbanos del norte', pop: 9200, lag: 2, area: 0.9, base: 0.5, c: 0.40, th: [1.7, 2.3, 2.9], lat: -0.236, lon: -79.162, vul: 0.8, safe: 'Zona alta más cercana (por definir con el GAD)' },
-  { id: 'baba', name: 'Río Baba', sector: 'Comuna San Gabriel del Baba', pop: 2400, lag: 5, area: 2.0, base: 0.8, c: 0.36, th: [2.4, 3.1, 3.8], lat: -0.300, lon: -79.250, vul: 0.75, safe: 'Casa comunal en zona alta (por definir)' },
-  { id: 'damas', name: 'Río Damas', sector: 'Alluriquín', pop: 8000, lag: 2, area: 1.2, base: 0.6, c: 0.40, th: [2.0, 2.7, 3.3], lat: -0.316, lon: -78.992, vul: 0.7, safe: 'Zona alta de la parroquia (por definir)' },
-  { id: 'toachi', name: 'Río Toachi', sector: 'Santa María del Toachi, Bimbe', pop: 3500, lag: 4, area: 2.6, base: 1.1, c: 0.33, th: [3.0, 3.8, 4.6], lat: -0.450, lon: -79.120, vul: 0.65, safe: 'Unidad educativa en zona alta (por definir)' }
+  // Pove: atraviesa el centro de Santo Domingo. pop sin fuente oficial (valor del plan original).
+  // Referencias de crecidas (no son lecturas de una estación): 8-may-2016, el agua subió a 3 m en Chigüilpe y Río Toachi
+  // (SNGR, vía ReliefWeb); en El Vergel / Las Palmeras el río subió entre 3 y 4 m (Zaracay TV); 1-jun-2026, más de 5 m
+  // de profundidad en la Coop. Las Playas (El Universo). Por eso la roja queda en 3,0 m; amarilla y naranja son estimadas.
+  // Sector: la U. E. Marista Pío XII y el Mercado 29 de Diciembre están a menos de 400 m del punto (Google Maps).
+  // lat/lon: cauce visible en la imagen satelital de Google Maps, junto a Parque Zaracay (revisado 10-dic-2026).
+  // Punto seguro: Parque Zaracay, ~10 m sobre el cauce según la elevación de Open-Meteo (modelo de 90 m).
+  { id: 'pove', name: 'Río Pove', sector: 'Centro: Pío XII, Mercado 29 de Diciembre', pop: 18500, lag: 2, area: 1.0, base: 0.5, c: 0.42, th: [1.8, 2.4, 3.0], lat: -0.2559, lon: -79.1683, vul: 0.9, safe: 'Parque Zaracay y Municipio (parte alta del centro)' },
+  // Code: río urbano que nace en Santo Domingo; junto con el Pove, el Municipio lo priorizó para su recuperación
+  // por contaminación con aguas servidas (El Universo 2017; El Comercio). Pasa por Los Pambiles (El Comercio), tiene un
+  // brazo junto al asentamiento Laura Flores (El Diario) y se une al Pove antes de la comuna Chigüilpe.
+  // lat/lon: quebrada boscosa junto a Los Pambiles / Urb. Portofino (satélite de Google Maps). Es el tramo más probable,
+  // porque Google Maps no rotula el río; ~11 m más bajo que las calles del este (Open-Meteo). Antes estaba ~2 km al noreste.
+  // Punto seguro: Colegio Nacional Eloy Alfaro, ~450 m al este y algo más alto que el cauce (~6 m, Open-Meteo).
+  // pop sin fuente oficial (valor del plan original). Umbrales estimados, parecidos al Pove por ser río urbano.
+  { id: 'code', name: 'Río Code', sector: 'Los Pambiles, Urb. Portofino', pop: 9200, lag: 2, area: 0.9, base: 0.5, c: 0.40, th: [1.7, 2.3, 2.9], lat: -0.2517, lon: -79.1903, vul: 0.8, safe: 'Colegio Nacional Eloy Alfaro (Av. Río Chila)' },
+  // Baba: lat/lon = Malecón San Gabriel del Baba, a orillas del río (Google Maps). Antes estaba ~11 km al oeste.
+  // Punto seguro: terreno al norte del malecón, ~30 m más alto que el río (elevación Open-Meteo).
+  // pop = 771 hab. en la localidad San Gabriel del Baba (INEC, Censo 2022, vía citypopulation.de).
+  // Desborde del 5-dic-2026: ~30 viviendas inundadas y 90 personas afectadas (Teleamazonas / ECU 911); sin dato de nivel.
+  // Umbrales estimados; roja bajada de 3.8 a 3.6 m para que el simulacro pase por amarilla.
+  { id: 'baba', name: 'Río Baba', sector: 'Comuna San Gabriel del Baba', pop: 771, lag: 5, area: 2.0, base: 0.8, c: 0.36, th: [2.4, 3.1, 3.6], lat: -0.3023, lon: -79.1531, vul: 0.75, safe: 'Zona alta al norte del malecón, por la vía de ingreso' },
+  // Damas: lat/lon = río Damas en el centro de Alluriquín (búsqueda en Google Maps).
+  // Punto seguro: Unidad Educativa Alluriquín, ~700 m al este y ~14 m más alta que el río (Google Maps + Open-Meteo).
+  // pop = 8.607 hab. de la parroquia Alluriquín (INEC, Censo 2022). Umbrales con niveles reportados:
+  //  - 3,0 m: nivel en el que "se encienden todas las alarmas", según el presidente del GAD parroquial (El Diario, 12-mar-2026).
+  //  - 2,65 m: nivel del 8-mar-2026, sin daños graves pero "a punto de entrar en crisis" (El Diario) -> naranja.
+  //  - Referencia: el 10-mar-2025 superó 2,8 m y rebasó el muro de contención (Teleamazonas).
+  //  - Amarilla 2,0 m: estimada.
+  { id: 'damas', name: 'Río Damas', sector: 'Alluriquín', pop: 8607, lag: 2, area: 1.2, base: 0.6, c: 0.40, th: [2.0, 2.65, 3.0], lat: -0.3230, lon: -78.9979, vul: 0.7, safe: 'Unidad Educativa Alluriquín' },
+  // Toachi: lat/lon = cauce del Toachi al sur de Santa María del Toachi (satélite de Google Maps). Antes estaba ~24 km al noreste.
+  // Punto seguro: U. E. Jaime del Hierro, ~10 m sobre el cauce (Open-Meteo, 90 m). Confirmar que no fue la escuela afectada el 28-oct-2026.
+  // pop = 7.059 hab. de la parroquia Santa María del Toachi (INEC, Censo 2022); la población expuesta es menor.
+  // Desborde del 28-oct-2026: 25 viviendas y una escuela afectadas en Santa María y Bimbe (El Comercio); sin dato de nivel.
+  // Umbrales estimados; roja bajada de 4.6 a 4.5 m para que el simulacro pase por amarilla.
+  { id: 'toachi', name: 'Río Toachi', sector: 'Santa María del Toachi, Bimbe', pop: 7059, lag: 4, area: 2.6, base: 1.1, c: 0.33, th: [3.0, 3.8, 4.5], lat: -0.6430, lon: -79.2301, vul: 0.65, safe: 'Unidad Educativa Jaime del Hierro (parte alta del pueblo)' }
 ];
 export const N = 37;             // horas: 24 pasadas + ahora + 12 futuras
 export const NOW = 24;           // índice de "ahora" con datos en vivo
