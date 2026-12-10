@@ -1,41 +1,84 @@
-# Publica la app en GitHub Pages cada vez que algo entra a main.
-# En los Pull Requests solo compila, para avisar si algo se rompió antes de unir.
+# Cada vez que alguien sube a su rama (lady, brigitte, andy o axel):
+#   1. Une cada rama a main (sin squash: avanza directo si se puede, si no, merge normal).
+#   2. Comprueba que compile. Si choca o no compila, esa rama no entra y aparece una ❌ con el motivo.
+#   3. Pasa main a las 4 ramas, para que todos tengan lo último.
+#   4. Publica la app en GitHub Pages.
+# Los push que hace este robot no vuelven a disparar el workflow (así no hay bucles).
 name: Publicar en GitHub Pages
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main, lady, brigitte, andy, axel]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: integrar
+  cancel-in-progress: false
 
 jobs:
-  build:
+  integrar:
     runs-on: ubuntu-latest
+    outputs:
+      publicar: ${{ steps.unir.outputs.publicar }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
+
+      - name: Unir las ramas a main y comprobar que compile
+        id: unir
+        run: |
+          git config user.name "rioalerta-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main origin/main
+          npm ci
+          errores=0
+          for n in lady brigitte andy axel; do
+            git rev-parse -q --verify "origin/$n" >/dev/null || continue
+            git merge-base --is-ancestor "origin/$n" HEAD && continue
+            antes=$(git rev-parse HEAD)
+            if ! git merge --no-edit -m "Unir la rama $n" "origin/$n"; then
+              git merge --abort
+              echo "::error title=Conflicto en la rama $n::Los cambios de $n chocan con main. $n: corran npm run sync, resuelvan el archivo marcado en VS Code y luego npm run sync -- \"resolver conflicto\"."
+              errores=1
+              continue
+            fi
+            if ! npm run build; then
+              git reset --hard "$antes"
+              echo "::error title=No compila la rama $n::La rama $n tiene un error de código. $n: corran npm run build, lean el error rojo, arréglenlo y vuelvan a hacer npm run sync -- \"arreglo\"."
+              errores=1
+            fi
+          done
+          npm run build
+          git push origin main
+          for n in lady brigitte andy axel; do
+            git push origin "main:refs/heads/$n" || echo "::warning title=Rama $n sin actualizar::$n tiene cambios que todavía no entran a main. Se actualiza cuando $n corra npm run sync."
+          done
+          echo "publicar=true" >> "$GITHUB_OUTPUT"
+          echo "errores=$errores" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request'
         with:
           path: dist
 
+      - name: Resultado
+        if: steps.unir.outputs.errores == '1'
+        run: |
+          echo "Alguna rama no pudo entrar a main. Lean los errores de arriba (Conflicto / No compila)."
+          exit 1
+
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+    needs: integrar
+    if: ${{ !cancelled() && needs.integrar.outputs.publicar == 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

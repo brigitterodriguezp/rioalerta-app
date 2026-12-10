@@ -46,17 +46,26 @@ npm run dev      # abre la app en http://localhost:5173
 
 Cómo trabajar con ramas:
 
-1. Antes de empezar: cámbiense a `develop` y hagan **Pull** (traer cambios).
-2. Creen su rama: `andy/modelo`, `lady/mapa`, `axel/telegram`…
-3. Hagan cambios, `npm run dev` para probar, y **Commit** + **Push**.
-4. En GitHub abran un **Pull Request** de su rama hacia `develop`. Brigitte lo revisa y lo une.
-5. Cuando `develop` funciona, Brigitte abre un Pull Request de `develop` a `main`. Al unirlo, la app se publica sola.
+Cada persona tiene su rama con su nombre: `lady`, `brigitte`, `andy` y `axel`. Trabajen siempre dentro de la carpeta `rioalerta-app`.
+
+| Para… | Escriban |
+|---|---|
+| Traer lo último antes de empezar | `npm run sync` |
+| Ver la app mientras trabajan | `npm run dev` (para cortar: Ctrl + C) |
+| Subir sus cambios | `npm run sync -- "agregué el mapa"` |
+
+Al subir, GitHub Actions une su rama a `main` (sin squash), comprueba que compile, pasa `main` a las 4 ramas y publica la app. En la pestaña **Actions**:
+
+- ✅ verde: sus cambios ya están en `main`, en las ramas de todos y publicados.
+- ❌ **Conflicto**: corran `npm run sync`, abran en VS Code el archivo marcado, elijan la versión correcta (o *Accept Both*) y corran `npm run sync -- "resolver conflicto"`.
+- ❌ **No compila**: corran `npm run build`, lean el error rojo, arréglenlo y vuelvan a hacer sync.
 
 ## 4. Publicar en GitHub Pages (Brigitte, una sola vez)
 
-1. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions** (ya no "Deploy from a branch").
-2. Listo. Cada vez que algo entra a `main`, la pestaña **Actions** compila y publica la app (tarda 1–2 min) en `https://brigitterodriguezp.github.io/rioalerta-sd/`.
-3. En cada Pull Request, Actions también compila: si sale una ❌ roja, hay un error que arreglar antes de unir.
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. **Settings → Actions → General → Workflow permissions → Read and write permissions**.
+3. No creen reglas en Branches/Rules que exijan Pull Request en `main`: bloquean al robot que une las ramas.
+4. La app queda en `https://brigitterodriguezp.github.io/rioalerta-app/` y se vuelve a publicar sola en cada sync (1–2 min).
 
 ## Arquitectura
 

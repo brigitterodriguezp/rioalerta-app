@@ -1,12 +1,13 @@
 {
-  "name": "rioalerta-sd",
+  "name": "rioalerta-app",
   "private": true,
   "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "sync": "node scripts/sync.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
