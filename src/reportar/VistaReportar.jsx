@@ -1,6 +1,6 @@
 // Pestaña "Reportar" · Responsable: Lady
 import { useState } from 'react';
-import { prepararFoto, fechaFoto } from './foto.js';
+import { prepararFoto, fechaFoto, fotoSinContenido } from './foto.js';
 import { TIPOS, fotoValida } from './tipos.js';
 import { clasificarFoto, hayWorker } from '../alertas/worker.js';
 
@@ -22,7 +22,10 @@ export default function VistaReportar({ reportes, bitacora }) {
       setMsg('Esa foto tiene más de 24 horas. Tome una foto nueva de lo que está pasando ahora.'); return;
     }
     setMsg('Comprimiendo foto…');
-    try { const p = await prepararFoto(f); setFoto(p); setMsg(`Foto lista (${Math.round(p.grande.length * 0.75 / 1024)} KB).`); }
+    try {
+      const p = await prepararFoto(f);
+      if (await fotoSinContenido(p.mini)) { e.target.value = ''; setFoto(null); setMsg('La foto está muy oscura, en blanco o no muestra nada. Tome una foto clara del problema.'); return; }
+      setFoto(p); setMsg(`Foto lista (${Math.round(p.grande.length * 0.75 / 1024)} KB).`); }
     catch { setMsg('No se pudo leer la foto.'); }
   };
 
@@ -38,22 +41,27 @@ export default function VistaReportar({ reportes, bitacora }) {
     e.preventDefault();
     const form = e.target, tipo = new FormData(form).get('tipo');
     if (!tipo) { setMsg('Elija qué está pasando.'); return; }
+    if (!foto) { setMsg('Tome una foto del problema: sin foto no se puede verificar el reporte.'); return; }
     if (!pos) { setMsg('Toque "Usar mi ubicación" para ubicar el reporte en el mapa.'); return; }
     setEnviando(true);
     const rep = { tipo, desc: String(new FormData(form).get('desc') || '').trim().slice(0, 280), lat: pos.lat, lon: pos.lon, mini: foto?.mini || '' };
     // 1) IA: clasificar la foto con Gemini a través del Worker
-    if (foto && hayWorker()) {
+    if (hayWorker()) {
       try {
         const ia = await clasificarFoto({ foto: foto.grande.split(',')[1], tipo, desc: rep.desc });
         if (ia) { rep.ia = ia; bitacora.busy(2); bitacora.log('Comunicador', `Gemini clasificó un reporte: severidad ${ia.severidad}/5.`); }
       } catch { }
     }
+    // Si la IA no respondió, el reporte queda pendiente de revisión (no se muestra)
+    if (!rep.ia) rep.ia = { valido: false, pendiente: true, severidad: 1, resumen: 'Pendiente de revisión' };
     // 2) Guardar
     try {
       await reportes.guardar(rep, foto?.grande);
-      setMsg(rep.ia?.valido === false
-        ? 'Reporte recibido, pero la IA no ve en la foto un problema de inundación o deslizamiento. Quedará oculto hasta que alguien lo revise.'
-        : rep.ia ? `Reporte enviado. IA: ${rep.ia.resumen}` : 'Reporte enviado. Gracias.');
+      setMsg(rep.ia.pendiente
+        ? 'Reporte recibido. La IA no está disponible ahora: se mostrará cuando alguien lo revise.'
+        : !rep.ia.valido
+          ? 'Reporte recibido, pero la IA no ve en la foto un problema de inundación o deslizamiento. No se mostrará.'
+          : `Reporte verificado. IA: ${rep.ia.resumen}`);
       form.reset(); setFoto(null);
     } catch { setMsg('No se pudo guardar el reporte. Intente de nuevo.'); }
     setEnviando(false);
@@ -69,7 +77,7 @@ export default function VistaReportar({ reportes, bitacora }) {
           <label><input type="radio" name="tipo" value="rio" /> Río crecido</label>
           <label><input type="radio" name="tipo" value="socavon" /> Socavón o deslizamiento</label>
         </fieldset>
-        <label htmlFor="foto">Foto</label>
+        <label htmlFor="foto">Foto (obligatoria)</label>
         <input id="foto" type="file" accept="image/*" capture="environment" onChange={elegirFoto} />
         {foto && <img id="prev" src={foto.grande} alt="Vista previa de la foto" />}
         <label htmlFor="desc">Descripción (opcional)</label>

@@ -46,3 +46,22 @@ function leerExif(v, t) {
   const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(fecha || '');
   return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
 }
+
+// Revisa si la foto está casi toda negra, blanca o de un solo color (no muestra nada).
+// Usa la miniatura: calcula el brillo promedio y cuánto varía entre píxeles.
+export function fotoSinContenido(dataUrl) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let suma = 0, suma2 = 0; const n = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; suma += y; suma2 += y * y; }
+      const media = suma / n, desv = Math.sqrt(Math.max(0, suma2 / n - media * media));
+      ok(media < 25 || media > 240 || desv < 12);
+    };
+    img.onerror = () => ok(true);
+    img.src = dataUrl;
+  });
+}

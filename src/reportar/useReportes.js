@@ -39,7 +39,7 @@ export function useReportes() {
     }
   }
 
-  // Se esconden los reportes cuya foto la IA marcó como no válida (siguen guardados para revisión)
-  const visibles = useMemo(() => lista.filter(r => r.ia?.valido !== false), [lista]);
+  // Solo se muestran los reportes que la IA verificó (valido: true). Los demás siguen guardados para revisión.
+  const visibles = useMemo(() => lista.filter(r => r.ia?.valido === true), [lista]);
   return { lista: visibles, estado, guardar };
 }
