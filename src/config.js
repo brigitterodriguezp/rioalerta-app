@@ -9,8 +9,6 @@ export const CONFIG = {
     projectId: 'rioalerta-sd',
     appId: '1:928029023869:web:c2e7747d810cf58ea31b14'
   },
-  // Axel · URL del Cloudflare Worker, por ejemplo 'https://rioalerta.su-usuario.workers.dev'
-  workerUrl: '',
-  // Axel · Nombre público del canal de Telegram, sin @ (por ejemplo 'RioAlertaSD')
-  telegramCanal: ''
+  workerUrl: 'https://rioalerta.alerta-sd.workers.dev',
+  telegramCanal: 'RioAlertaSD',
 };

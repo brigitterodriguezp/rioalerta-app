@@ -6,12 +6,12 @@ compatibility_date = "2025-06-01"
 crons = ["0 * * * *"]   # cada hora
 
 [vars]
-ALLOWED_ORIGIN = "https://SU-USUARIO.github.io"
+ALLOWED_ORIGIN = "https://rioalerta-app.vercel.app" 
 GEMINI_MODEL = "gemini-flash-lite-latest"
 
 [[kv_namespaces]]
 binding = "ESTADO"
-id = "PEGUE_AQUI_EL_ID_DEL_KV"
+id = "b2209a9d33cd4a7b8ce114ced9f52860"
 
 # Secretos (no van en este archivo). Créelos con:
 #   npx wrangler secret put TELEGRAM_TOKEN
