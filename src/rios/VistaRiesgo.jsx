@@ -6,7 +6,7 @@
 // Archivo autocontenido: estilos propios (prefijo .wr) e iconos SVG en línea con trazos de Lucide.
 import { useEffect, useRef, useState } from 'react';
 import { ZONES, LV, ACT, horaGuayaquil } from '../model/model.js';
-import { fmt, COLOR_HEX, store } from '../comun/util.js';
+import { fmt, COLOR_HEX, store, reduceMotion } from '../comun/util.js';
 import { prepararAudio } from '../alertas/sirena.js';
 import RioSvg from './RioSvg.jsx';
 import Grafico from './Grafico.jsx';
@@ -109,6 +109,13 @@ export default function VistaRiesgo({ rios }) {
   const [toast, setToast] = useState(null);
   const primera = useRef(true);
   const toque = useRef(null);
+  const portada = useRef(null);
+
+  // al elegir un río se cambia la zona y se sube a la simulación del río (la tarjeta con la casita)
+  const elegirRio = id => {
+    rios.setZone(id);
+    requestAnimationFrame(() => portada.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }));
+  };
 
   // aviso flotante al activar o terminar el simulacro
   useEffect(() => {
@@ -140,7 +147,7 @@ export default function VistaRiesgo({ rios }) {
       <style>{CSS}</style>
 
       {/* ---------- portada con imagen a todo el ancho ---------- */}
-      <header className="wr-hero">
+      <header className="wr-hero" ref={portada}>
         <div className="wr-hero-top">
           {sim ? <div className="wr-live"><span className="wr-dot" />Simulacro activo</div> : <span />}
           <SelectorTema oscuro={oscuro} cambiar={cambiarTema} />
@@ -178,7 +185,7 @@ export default function VistaRiesgo({ rios }) {
         <h2 className="wr-h2" id="wr-resumen">Explore su río</h2>
         <nav className="wr-zonas" aria-label="Elegir río">
           {ZONES.map(q => (
-            <button key={q.id} className="wr-zona" aria-pressed={q.id === z.id} onClick={() => rios.setZone(q.id)}>
+            <button key={q.id} className="wr-zona" aria-pressed={q.id === z.id} onClick={() => elegirRio(q.id)}>
               <i style={{ background: COLOR_HEX[res[q.id].lv] }} />{q.name.replace('Río ', '')}
             </button>
           ))}
@@ -219,7 +226,7 @@ export default function VistaRiesgo({ rios }) {
 
       <div className="wr-panel" role="tabpanel" id={'wr-p-' + tab} aria-labelledby={'wr-t-' + tab}
         onTouchStart={inicio} onTouchEnd={fin}>
-        {tab === 'riesgo' && <PanelRiesgo z={z} r={r} s={s} cur={cur} res={res} setZone={rios.setZone} hh={hh} glofas={textoGlofas(rios)} />}
+        {tab === 'riesgo' && <PanelRiesgo z={z} r={r} s={s} cur={cur} res={res} setZone={elegirRio} hh={hh} glofas={textoGlofas(rios)} />}
         {tab === 'nivel' && <PanelNivel z={z} r={r} s={s} cur={cur} />}
         {tab === 'factores' && <PanelFactores r={r} />}
         {tab === 'accion' && <PanelAccion z={z} r={r} hh={hh} cur={cur} />}
@@ -655,4 +662,5 @@ const CSS = `
 .wr-tema i::after{box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .wr-tema input:checked~i{background:var(--wr-acc)}
 .wr-hero-rio{height:clamp(220px,62vw,330px);border-radius:16px;box-shadow:none;border:1px solid var(--wr-line)}
+.wr-hero{scroll-margin-top:calc(var(--wr-sticky,56px) + 8px)}
 `;
