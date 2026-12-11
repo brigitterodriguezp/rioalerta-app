@@ -22,5 +22,5 @@ export async function clasificarFoto({ foto, tipo, desc }) {
   });
   if (!r.ok) return null;
   const j = await r.json();
-  return { valido: !!j.valido, severidad: Math.max(1, Math.min(5, +j.severidad || 1)), resumen: String(j.resumen || '').slice(0, 200) };
+  return { valido: j.valido === true || j.valido === 'true', severidad: Math.max(1, Math.min(5, +j.severidad || 1)), resumen: String(j.resumen || '').slice(0, 200) };
 }
