@@ -19,3 +19,30 @@ export async function prepararFoto(file) {
   const mini = await comprimir(file, 160, 0.6);
   return { grande, mini };
 }
+
+// Fecha en que se tomó la foto (EXIF DateTimeOriginal). Devuelve milisegundos o null si no tiene.
+export async function fechaFoto(file) {
+  try {
+    const v = new DataView(await file.slice(0, 131072).arrayBuffer());
+    if (v.getUint16(0) !== 0xFFD8) return null;               // no es JPEG
+    let p = 2;
+    while (p + 4 < v.byteLength) {
+      const marca = v.getUint16(p), largo = v.getUint16(p + 2);
+      if (marca === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) return leerExif(v, p + 10);
+      if ((marca & 0xFF00) !== 0xFF00) return null;
+      p += 2 + largo;
+    }
+  } catch { }
+  return null;
+}
+
+function leerExif(v, t) {
+  const le = v.getUint16(t) === 0x4949, u16 = o => v.getUint16(t + o, le), u32 = o => v.getUint32(t + o, le);
+  const etiquetas = ifd => { const n = u16(ifd), m = {}; for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; m[u16(e)] = e; } return m; };
+  const texto = e => { const o = u32(e + 8); let s = ''; for (let i = 0; i < 19; i++) s += String.fromCharCode(v.getUint8(t + o + i)); return s; };
+  const ifd0 = etiquetas(u32(4));
+  let fecha = ifd0[0x0132] ? texto(ifd0[0x0132]) : null;      // DateTime
+  if (ifd0[0x8769]) { const ex = etiquetas(u32(ifd0[0x8769] + 8)); if (ex[0x9003]) fecha = texto(ex[0x9003]); } // DateTimeOriginal
+  const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(fecha || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
+}

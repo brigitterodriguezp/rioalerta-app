@@ -1,8 +1,10 @@
 // Pestaña "Reportar" · Responsable: Lady
 import { useState } from 'react';
-import { prepararFoto } from './foto.js';
+import { prepararFoto, fechaFoto } from './foto.js';
 import { TIPOS, fotoValida } from './tipos.js';
 import { clasificarFoto, hayWorker } from '../alertas/worker.js';
+
+const MAX_EDAD_FOTO = 24 * 3600 * 1000; // 24 horas
 
 export default function VistaReportar({ reportes, bitacora }) {
   const [foto, setFoto] = useState(null);       // { grande, mini }
@@ -13,6 +15,12 @@ export default function VistaReportar({ reportes, bitacora }) {
 
   const elegirFoto = async e => {
     const f = e.target.files[0]; if (!f) return;
+    // Solo fotos recientes: fecha de la cámara (EXIF) o, si no tiene, fecha del archivo
+    const tomada = (await fechaFoto(f)) || f.lastModified;
+    if (tomada && Date.now() - tomada > MAX_EDAD_FOTO) {
+      e.target.value = ''; setFoto(null);
+      setMsg('Esa foto tiene más de 24 horas. Tome una foto nueva de lo que está pasando ahora.'); return;
+    }
     setMsg('Comprimiendo foto…');
     try { const p = await prepararFoto(f); setFoto(p); setMsg(`Foto lista (${Math.round(p.grande.length * 0.75 / 1024)} KB).`); }
     catch { setMsg('No se pudo leer la foto.'); }
@@ -43,7 +51,9 @@ export default function VistaReportar({ reportes, bitacora }) {
     // 2) Guardar
     try {
       await reportes.guardar(rep, foto?.grande);
-      setMsg(rep.ia ? `Reporte enviado. IA: ${rep.ia.resumen}` : 'Reporte enviado. Gracias.');
+      setMsg(rep.ia?.valido === false
+        ? 'Reporte recibido, pero la IA no ve en la foto un problema de inundación o deslizamiento. Quedará oculto hasta que alguien lo revise.'
+        : rep.ia ? `Reporte enviado. IA: ${rep.ia.resumen}` : 'Reporte enviado. Gracias.');
       form.reset(); setFoto(null);
     } catch { setMsg('No se pudo guardar el reporte. Intente de nuevo.'); }
     setEnviando(false);

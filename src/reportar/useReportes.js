@@ -1,5 +1,5 @@
 // Reportes ciudadanos: Firebase (Firestore) o modo local · Responsable: Lady
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG } from '../config.js';
 import { store } from '../comun/util.js';
 
@@ -39,5 +39,7 @@ export function useReportes() {
     }
   }
 
-  return { lista, estado, guardar };
+  // Se esconden los reportes cuya foto la IA marcó como no válida (siguen guardados para revisión)
+  const visibles = useMemo(() => lista.filter(r => r.ia?.valido !== false), [lista]);
+  return { lista: visibles, estado, guardar };
 }
