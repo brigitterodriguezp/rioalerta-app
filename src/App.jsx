@@ -9,7 +9,7 @@ import { Encabezado, Banner } from './comun/Encabezado.jsx';
 import Pestanas from './comun/Pestanas.jsx';
 import { useVista } from './comun/useVista.js';
 import { useRiesgo } from './rios/useRiesgo.js';
-import VistaRios from './rios/VistaRios.jsx';
+import VistaRiesgo from './rios/VistaRiesgo.jsx';
 import VistaMapa from './mapa/VistaMapa.jsx';
 import VistaReportar from './reportar/VistaReportar.jsx';
 import { useReportes } from './reportar/useReportes.js';
@@ -30,7 +30,7 @@ export default function App() {
       <Encabezado modo={rios.modo} />
       <Banner zona={w} r={rios.res[w.id]} sim={rios.sim} />
       <main>
-        <section className="view" hidden={vista !== 'inicio'}><VistaRios rios={rios} /></section>
+        <section className="view" hidden={vista !== 'inicio'}><VistaRiesgo rios={rios} /></section>
         <section className="view" hidden={vista !== 'mapa'}><VistaMapa activa={vista === 'mapa'} res={rios.res} reportes={reportes.lista} /></section>
         <section className="view" hidden={vista !== 'reportar'}><VistaReportar reportes={reportes} bitacora={bitacora} /></section>
         <section className="view" hidden={vista !== 'alertas'}><VistaAlertas rios={rios} bitacora={bitacora} /></section>

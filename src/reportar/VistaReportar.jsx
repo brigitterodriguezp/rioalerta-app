@@ -82,7 +82,7 @@ export default function VistaReportar({ reportes, bitacora }) {
         {foto && <img id="prev" src={foto.grande} alt="Vista previa de la foto" />}
         <label htmlFor="desc">Descripción (opcional)</label>
         <textarea id="desc" name="desc" maxLength="280" rows="3" placeholder="Ej.: el agua llega a la vereda frente a la escuela" />
-        <div className="row gap"><button type="button" onClick={ubicar}>📍 Usar mi ubicación</button><span className="note">{gpsTxt}</span></div>
+        <div className="row gap"><button type="button" onClick={ubicar}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>Usar mi ubicación</button><span className="note">{gpsTxt}</span></div>
         <p className="note">No fotografíe rostros. La foto se analiza con IA para clasificar el reporte.</p>
         <button className="pri big" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar reporte'}</button>
         <p className="note" aria-live="polite">{msg || reportes.estado}</p>
