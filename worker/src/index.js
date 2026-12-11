@@ -94,6 +94,7 @@ export default {
         const ia = await gemini(env, [
           { inline_data: { mime_type: 'image/jpeg', data: foto } },
           { text: `Eres un analista de riesgos de Santo Domingo de los Tsáchilas, Ecuador. Un ciudadano reporta: tipo "${String(b.tipo).slice(0, 20)}", descripción "${String(b.desc || '').slice(0, 280)}".
+Si la foto está negra, en blanco, muy borrosa, es una captura de pantalla, un dibujo o no se distingue nada, responde valido false.
 Mira la foto y decide si muestra de verdad un problema de inundación, quebrada o alcantarilla tapada, río crecido, socavón o deslizamiento.
 Responde solo JSON: {"valido": true/false, "severidad": 1-5, "resumen": "una frase de máximo 20 palabras sobre lo que se ve, sin describir personas"}` }
         ]);
