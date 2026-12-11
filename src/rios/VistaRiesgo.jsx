@@ -141,7 +141,6 @@ export default function VistaRiesgo({ rios }) {
 
       {/* ---------- portada con imagen a todo el ancho ---------- */}
       <header className="wr-hero">
-        <Paisaje />
         <div className="wr-hero-top">
           {sim ? <div className="wr-live"><span className="wr-dot" />Simulacro activo</div> : <span />}
           <SelectorTema oscuro={oscuro} cambiar={cambiarTema} />
@@ -150,6 +149,8 @@ export default function VistaRiesgo({ rios }) {
           <p className="wr-eyebrow">Santo Domingo de los Tsáchilas</p>
           <h1 className="wr-h1">Riesgo de desborde en su comunidad</h1>
         </div>
+        {/* simulación del río con la casita (la misma de antes, sigue al río elegido y a la hora) */}
+        <div className="fig river wr-hero-rio"><RioSvg z={z} s={s} cur={cur} lv={r.lv} /></div>
       </header>
 
       {/* ---------- introducción ---------- */}
@@ -264,44 +265,6 @@ export default function VistaRiesgo({ rios }) {
   );
 }
 
-/* ---------------------------------------------------------------- portada: paisaje vectorial */
-// Ilustración de un valle con río (estilo fotográfico atenuado); no usa imágenes externas.
-function Paisaje() {
-  return (
-    <svg className="wr-paisaje" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="wrCielo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5f7280" /><stop offset=".55" stopColor="#a9a48f" /><stop offset="1" stopColor="#d7c3a0" />
-        </linearGradient>
-        <linearGradient id="wrRio" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#d9d2bd" /><stop offset="1" stopColor="#8a9a9c" />
-        </linearGradient>
-        <linearGradient id="wrSombra" x1="0" y1="0" x2="0" y2="1">
-          <stop offset=".35" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".72" />
-        </linearGradient>
-        <linearGradient id="wrNiebla" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e9e1cf" stopOpacity="0" /><stop offset=".5" stopColor="#e9e1cf" stopOpacity=".55" /><stop offset="1" stopColor="#e9e1cf" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="300" fill="url(#wrCielo)" />
-      <circle cx="300" cy="118" r="26" fill="#f3e3bf" opacity=".75" />
-      <path d="M0 150 L40 118 L78 136 L120 96 L168 132 L210 104 L252 128 L300 92 L344 124 L400 102 V300 H0Z" fill="#7b8580" opacity=".8" />
-      <rect y="118" width="400" height="44" fill="url(#wrNiebla)" />
-      <path d="M0 176 Q50 146 96 164 T190 154 T290 160 T400 146 V300 H0Z" fill="#55634f" />
-      <path d="M0 200 Q60 176 120 192 T240 184 T400 178 V300 H0Z" fill="#3f4c38" />
-      <path d="M170 300 C188 262 236 246 214 222 C200 206 232 196 262 190 L278 190 C252 198 236 208 250 224 C276 252 246 274 262 300Z" fill="url(#wrRio)" />
-      <g fill="#2b3526">
-        <path d="M0 230 Q40 214 90 226 T170 236 L176 300 H0Z" />
-        <path d="M262 300 C258 270 290 240 330 236 Q370 232 400 222 V300Z" />
-        {[12, 30, 50, 70, 92, 118, 300, 322, 346, 372, 392].map((x, i) => (
-          <path key={i} d={`M${x} ${i < 6 ? 236 - (i % 3) * 6 : 240 - (i % 3) * 6} l9 -${26 + (i % 4) * 6} l9 ${26 + (i % 4) * 6}z`} />
-        ))}
-      </g>
-      <rect width="400" height="300" fill="url(#wrSombra)" />
-    </svg>
-  );
-}
-
 /* ---------------------------------------------------------------- barra comparativa */
 function Rampa({ valor, marcas }) {
   return (
@@ -380,8 +343,6 @@ function PanelNivel({ z, r, s, cur }) {
           <li key={i}><i style={{ background: COLOR_HEX[i + 1] }} />{LV[i + 1]}<b>{fmt(t)} m</b></li>
         ))}
       </ul>
-      <h3 className="wr-h3">Corte del río</h3>
-      <div className="fig river wr-river"><RioSvg z={z} s={s} cur={cur} /></div>
     </>
   );
 }
@@ -488,10 +449,10 @@ const CSS = `
 .wr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* portada */
-.wr-hero{position:relative;height:clamp(300px,82vw,440px);overflow:hidden;color:#fff;background:#3f4c38}
-.wr-paisaje{position:absolute;inset:0;width:100%;height:100%}
-.wr-hero-top{position:absolute;top:12px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
-.wr-hero-txt{position:absolute;left:20px;right:20px;bottom:22px}
+.wr-hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(160deg,#2f6b4c,#1f4a35);padding:14px 14px 14px}
+.wr-hero-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.wr-hero-txt{padding:16px 6px 16px}
+.wr-hero-rio{height:clamp(260px,72vw,380px);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.25)}
 .wr-eyebrow{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#dff3e6}
 .wr .wr-h1{font:700 clamp(32px,9vw,48px)/1.02 "Barlow Condensed",Barlow,sans-serif;margin:0;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .wr-live,.wr-tema{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 12px;border-radius:3px;background:rgba(20,20,20,.45);
@@ -522,7 +483,6 @@ const CSS = `
 .wr-estado b{font:700 22px/1.15 "Barlow Condensed",sans-serif}
 .wr-estado span{font-size:15px;color:var(--wr-mute)}
 .wr-chart{border:1px solid var(--wr-line);background:var(--wr-card)}
-.wr-river{border:1px solid var(--wr-line);margin-top:4px}
 .wr-glofas{padding:10px 12px;background:var(--wr-sand);border-radius:6px}
 
 /* selector de río */
@@ -673,7 +633,6 @@ const CSS = `
 .wr-dato{border:0;background:var(--wr-card);border-radius:18px;box-shadow:var(--wr-shadow)}
 .wr-chart,.wr-callout,.wr-estado,.wr-sub,.wr-card,.wr-accion{border-radius:20px;border:0;background:var(--wr-card);box-shadow:var(--wr-shadow)}
 .wr-callout,.wr-estado,.wr-accion{box-shadow:var(--wr-shadow),inset 4px 0 0 var(--c,var(--wr-acc))}
-.wr-river{border:0;border-radius:20px;box-shadow:var(--wr-shadow)}
 .wr-lista{border:0;display:grid;gap:8px}
 .wr .wr-fila{border:0;border-radius:16px;background:var(--wr-card);padding:8px 14px;box-shadow:var(--wr-shadow)}
 .wr .wr-fila[aria-current=true]{box-shadow:var(--wr-shadow),inset 0 0 0 2px var(--wr-acc);padding-left:14px}
@@ -686,4 +645,14 @@ const CSS = `
 .wr .wr-btn,.wr .wr-cta{border-radius:999px}
 .wr-pie{margin:34px 12px 12px;border-radius:24px;border:0}
 .wr-glofas{background:var(--wr-sand)}
+/* portada sutil: tarjeta blanca con la simulación del río */
+.wr-hero{background:var(--wr-card);color:var(--wr-ink);box-shadow:var(--wr-shadow);padding:14px}
+.wr-hero-txt{padding:12px 4px 14px}
+.wr .wr-h1{color:var(--wr-ink);text-shadow:none;font-size:clamp(28px,7.6vw,40px)}
+.wr-eyebrow{color:var(--wr-acc)}
+.wr-live,.wr-tema{background:var(--wr-sand);border:0;color:var(--wr-ink);border-radius:999px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.wr-tema i{background:light-dark(#c9d8cf,#3a4d42)}
+.wr-tema i::after{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.wr-tema input:checked~i{background:var(--wr-acc)}
+.wr-hero-rio{height:clamp(220px,62vw,330px);border-radius:16px;box-shadow:none;border:1px solid var(--wr-line)}
 `;
